@@ -1,0 +1,5 @@
+sub-merge
+*.exe
+*.test
+*.out
+.idea/

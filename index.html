@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sub Merge - Clash 订阅合并</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: #f5f7fa;
+    color: #1a1a2e;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    padding: 40px 16px;
+  }
+  .container { width: 100%; max-width: 640px; }
+  h1 {
+    font-size: 1.6rem;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+  .subtitle { color: #6b7280; font-size: 0.9rem; margin-bottom: 28px; }
+  .card {
+    background: #fff;
+    border-radius: 12px;
+    padding: 24px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.08);
+    margin-bottom: 16px;
+  }
+  label {
+    display: block;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #374151;
+    margin-bottom: 6px;
+  }
+  input[type="text"] {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid #d1d5db;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    outline: none;
+    transition: border-color .2s;
+  }
+  input[type="text"]:focus { border-color: #6366f1; }
+  .sub-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 8px;
+    align-items: center;
+  }
+  .sub-row input.remark { width: 120px; flex-shrink: 0; }
+  .sub-row input.url { flex: 1; }
+  .btn-remove {
+    width: 32px; height: 32px;
+    border: none; border-radius: 6px;
+    background: #fee2e2; color: #dc2626;
+    font-size: 1.1rem; cursor: pointer;
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    transition: background .15s;
+  }
+  .btn-remove:hover { background: #fecaca; }
+  .btn-add {
+    background: none; border: 1px dashed #9ca3af;
+    border-radius: 8px; padding: 8px;
+    width: 100%; cursor: pointer;
+    color: #6b7280; font-size: 0.85rem;
+    transition: border-color .15s, color .15s;
+  }
+  .btn-add:hover { border-color: #6366f1; color: #6366f1; }
+  .option-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 4px;
+  }
+  .option-row input[type="checkbox"] {
+    width: 16px; height: 16px;
+    accent-color: #6366f1;
+  }
+  .option-row span { font-size: 0.85rem; color: #374151; }
+  .btn-generate {
+    width: 100%;
+    padding: 12px;
+    background: #6366f1;
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background .15s;
+    margin-top: 20px;
+  }
+  .btn-generate:hover { background: #4f46e5; }
+  .result-box {
+    display: none;
+    margin-top: 16px;
+    background: #f0fdf4;
+    border: 1px solid #bbf7d0;
+    border-radius: 10px;
+    padding: 16px;
+  }
+  .result-box.error {
+    background: #fef2f2;
+    border-color: #fecaca;
+  }
+  .result-label {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #15803d;
+    margin-bottom: 8px;
+  }
+  .result-box.error .result-label { color: #dc2626; }
+  .result-link {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid #bbf7d0;
+    border-radius: 8px;
+    font-size: 0.82rem;
+    font-family: "SF Mono", Monaco, Consolas, monospace;
+    background: #fff;
+    color: #1a1a2e;
+    word-break: break-all;
+    outline: none;
+  }
+  .result-box.error .result-link { border-color: #fecaca; }
+  .btn-copy {
+    margin-top: 8px;
+    padding: 6px 16px;
+    background: #15803d;
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    font-size: 0.8rem;
+    cursor: pointer;
+    transition: background .15s;
+  }
+  .btn-copy:hover { background: #166534; }
+  .section-title { font-size: 0.9rem; font-weight: 600; color: #374151; margin-bottom: 12px; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>Sub Merge</h1>
+  <p class="subtitle">Clash 订阅合并工具 — 填写信息后生成合并链接</p>
+
+  <div class="card">
+    <label for="main-url">主订阅地址</label>
+    <input type="text" id="main-url" placeholder="https://example.com/clash/config">
+  </div>
+
+  <div class="card">
+    <div class="section-title">副订阅</div>
+    <div id="sub-list"></div>
+    <button class="btn-add" onclick="addSub()">+ 添加副订阅</button>
+  </div>
+
+  <div class="card">
+    <div class="section-title">选项</div>
+    <label for="ua" style="margin-top:8px">User-Agent</label>
+    <input type="text" id="ua" placeholder="clash-verge/v2.0（默认）">
+    <div class="option-row" style="margin-top:12px">
+      <input type="checkbox" id="ignore-failed" checked>
+      <span>副订阅请求失败时忽略（继续处理其他订阅）</span>
+    </div>
+  </div>
+
+  <button class="btn-generate" onclick="generate()">生成合并链接</button>
+
+  <div class="result-box" id="result-box">
+    <div class="result-label" id="result-label">合并链接</div>
+    <input type="text" class="result-link" id="result-link" readonly>
+    <button class="btn-copy" id="btn-copy" onclick="copyLink()">复制</button>
+  </div>
+</div>
+
+<script>
+let subIndex = 0;
+
+function addSub(remark, url) {
+  const list = document.getElementById('sub-list');
+  const row = document.createElement('div');
+  row.className = 'sub-row';
+  row.dataset.idx = subIndex++;
+  row.innerHTML =
+    '<input type="text" class="remark" placeholder="备注名" value="' + (remark || '') + '">' +
+    '<input type="text" class="url" placeholder="副订阅地址" value="' + (url || '') + '">' +
+    '<button class="btn-remove" onclick="this.parentElement.remove()">&times;</button>';
+  list.appendChild(row);
+}
+
+addSub();
+
+function generate() {
+  const box = document.getElementById('result-box');
+  const label = document.getElementById('result-label');
+  const link = document.getElementById('result-link');
+  const copyBtn = document.getElementById('btn-copy');
+
+  const mainUrl = document.getElementById('main-url').value.trim();
+  if (!mainUrl) {
+    box.style.display = 'block';
+    box.className = 'result-box error';
+    label.textContent = '错误';
+    link.value = '请填写主订阅地址';
+    copyBtn.style.display = 'none';
+    return;
+  }
+
+  const rows = document.querySelectorAll('#sub-list .sub-row');
+  const subs = [];
+  for (const row of rows) {
+    const remark = row.querySelector('.remark').value.trim();
+    const url = row.querySelector('.url').value.trim();
+    if (remark && url) subs.push({ remark, url });
+  }
+
+  const base = window.location.origin + '/merge';
+  const params = new URLSearchParams();
+  params.append('main', mainUrl);
+
+  const ua = document.getElementById('ua').value.trim();
+  if (ua) {
+    params.append('ua', ua);
+  }
+
+  if (!document.getElementById('ignore-failed').checked) {
+    params.append('ignore_failed', 'false');
+  }
+
+  for (const s of subs) {
+    params.append('sub', s.remark + '|' + s.url);
+  }
+
+  const finalUrl = base + '?' + params.toString();
+
+  box.style.display = 'block';
+  box.className = 'result-box';
+  label.textContent = '合并链接';
+  link.value = finalUrl;
+  copyBtn.style.display = '';
+  copyBtn.textContent = '复制';
+}
+
+function copyLink() {
+  const link = document.getElementById('result-link');
+  navigator.clipboard.writeText(link.value).then(() => {
+    const btn = document.getElementById('btn-copy');
+    btn.textContent = '已复制';
+    setTimeout(() => btn.textContent = '复制', 1500);
+  });
+}
+</script>
+</body>
+</html>
